@@ -81,7 +81,7 @@ const DEFAULT_CATALOG = [
         isDock: true
     },
     {
-        id: "11101200001",
+        id: "3201907018807",
         aliasId: "org.tizen.netflix-app",
         name: "Netflix",
         desc: "Watch TV Shows and Movies Anytime, Anywhere",
@@ -91,7 +91,7 @@ const DEFAULT_CATALOG = [
     },
     {
         id: "111299001912",
-        aliasId: "youtube",
+        aliasId: "9Ur5IzDKqV.TizenYouTube",
         name: "YouTube",
         desc: "Videos, Music and Live Streams",
         icon: APP_ICONS.youtube,
@@ -99,8 +99,8 @@ const DEFAULT_CATALOG = [
         isDock: true
     },
     {
-        id: "3201512006785",
-        aliasId: "3201910019365",
+        id: "3201910019365",
+        aliasId: "org.tizen.primevideo",
         name: "Prime Video",
         desc: "Amazon Originals, Movies and Series",
         icon: APP_ICONS.prime,
@@ -108,8 +108,8 @@ const DEFAULT_CATALOG = [
         isDock: true
     },
     {
-        id: "3201907018807",
-        aliasId: "disneyplus",
+        id: "3201901017640",
+        aliasId: "MCmYXNxgcu.DisneyPlus",
         name: "Disney+",
         desc: "Disney, Pixar, Marvel, Star Wars & Nat Geo",
         icon: APP_ICONS.disney,
@@ -118,7 +118,7 @@ const DEFAULT_CATALOG = [
     },
     {
         id: "3201807016597",
-        aliasId: "appletv",
+        aliasId: "com.samsung.tv.aria-video",
         name: "Apple TV",
         desc: "Apple Originals, MLB and MLS Season Pass",
         icon: APP_ICONS.appletv,
@@ -136,7 +136,7 @@ const DEFAULT_CATALOG = [
     },
     {
         id: "3201606009684",
-        aliasId: "spotify",
+        aliasId: "rJeHak5zRg.Spotify",
         name: "Spotify",
         desc: "Music for Every Moment",
         icon: APP_ICONS.spotify,

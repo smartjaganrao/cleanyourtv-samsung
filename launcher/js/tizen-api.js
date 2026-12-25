@@ -89,6 +89,28 @@ const TizenAPI = {
         }
     },
 
+    // Open a web page in the TV's built-in browser
+    openUrl: function(url, onError) {
+        if (!this.isTizen() || !window.tizen.application) {
+            window.open(url, '_blank');
+            return;
+        }
+
+        const fail = function(err) {
+            console.error('[TizenAPI] Failed to open ' + url + ':', err);
+            if (onError) onError(err);
+        };
+        try {
+            const control = new window.tizen.ApplicationControl(
+                'http://tizen.org/appcontrol/operation/view', url);
+            window.tizen.application.launchAppControl(control, 'org.tizen.browser', function() {
+                console.log('[TizenAPI] Opened in browser:', url);
+            }, fail);
+        } catch (e) {
+            fail(e);
+        }
+    },
+
     getSystemInfo: function(callback) {
         if (!this.isTizen() || !window.tizen.systeminfo) {
             callback({

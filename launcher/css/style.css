@@ -176,16 +176,18 @@ body {
 /* Viewport for Dock and Grid */
 .content-viewport {
     position: relative;
+    /* Room for the focused card's scale and glow, which overflow:hidden would clip */
+    margin: 0 -40px;
+    padding: 0 40px;
     flex: 1;
     overflow: hidden;
     display: flex;
     flex-direction: column;
-    transition: transform var(--transition-smooth);
 }
 
-/* Scroll mode when user navigates into Grid */
-.content-viewport.show-grid {
-    transform: translateY(-290px);
+/* Scrolled by app.js; keep sections at natural height so rows overflow instead of shrinking */
+.content-viewport > section {
+    flex-shrink: 0;
 }
 
 /* Apple TV style Dock */

@@ -9,7 +9,7 @@ const LauncherConfig = {
         ambientGlow: true,
         reducedMotion: false,
         screensaverMinutes: 5,
-        dockAppIds: ["11101200001", "111299001912", "3201512006785", "3201907018807"],
+        dockAppIds: ["3201907018807", "111299001912", "3201910019365", "3201901017640"],
         showStats: false
     },
 
@@ -18,6 +18,10 @@ const LauncherConfig = {
             const saved = localStorage.getItem('cleanyourtv_config');
             if (saved) {
                 const parsed = JSON.parse(saved);
+                // Earlier versions saved a default dock with wrong app IDs
+                if (String(parsed.dockAppIds) === '11101200001,111299001912,3201512006785,3201907018807') {
+                    delete parsed.dockAppIds;
+                }
                 this.settings = Object.assign(this.settings, parsed);
             }
         } catch (e) {

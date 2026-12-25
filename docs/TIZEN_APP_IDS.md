@@ -10,10 +10,10 @@ Below is the verified catalog for major services:
 
 | App Name | Primary App ID | Alternative / Package ID |
 |---|---|---|
-| **Netflix** | `11101200001` | `org.tizen.netflix-app` |
+| **Netflix** | `3201907018807` | `11101200001` (older) |
 | **YouTube** | `111299001912` | `9Ur5IzDKqV.TizenYouTube` |
-| **Amazon Prime Video** | `3201512006785` | `3201910019365` |
-| **Disney+** | `3201907018807` | `org.tizen.disneyplus` |
+| **Amazon Prime Video** | `3201910019365` | `3201512006785` (older) |
+| **Disney+** | `3201901017640` | `MCmYXNxgcu.DisneyPlus` |
 | **Apple TV** | `3201807016597` | `com.apple.atve.tizen.samsung` |
 | **Plex** | `3201512006963` | `org.tizen.plex` |
 | **Spotify** | `3201606009684` | `org.tizen.spotify` |

@@ -119,28 +119,9 @@
         <div class="glass-modal">
             <h2>Inputs</h2>
             <div class="inputs-grid" id="inputs-list">
-                <button class="input-card modal-nav-item" data-input-id="HDMI1">
-                    <span class="input-title">HDMI 1</span>
-                    <span class="input-label" id="label-hdmi1">Apple TV 4K / Console</span>
-                </button>
-                <button class="input-card modal-nav-item" data-input-id="HDMI2">
-                    <span class="input-title">HDMI 2 (eARC)</span>
-                    <span class="input-label" id="label-hdmi2">Soundbar / Receiver</span>
-                </button>
-                <button class="input-card modal-nav-item" data-input-id="HDMI3">
-                    <span class="input-title">HDMI 3</span>
-                    <span class="input-label" id="label-hdmi3">PlayStation / Xbox</span>
-                </button>
-                <button class="input-card modal-nav-item" data-input-id="HDMI4">
-                    <span class="input-title">HDMI 4</span>
-                    <span class="input-label" id="label-hdmi4">PC / Streaming Stick</span>
-                </button>
-                <button class="input-card modal-nav-item" data-input-id="TV">
-                    <span class="input-title">Live TV</span>
-                    <span class="input-label">Antenna / Cable</span>
-                </button>
+                <!-- Filled by app.js from the inputs the TV reports -->
             </div>
-            <div class="modal-hint">Press Back to close</div>
+            <div class="modal-hint">Press Back to return to CleanHub</div>
         </div>
     </div>
 
@@ -633,6 +614,7 @@
     </div>
 
     <!-- Scripts -->
+    <script src="$WEBAPIS/webapis/webapis.js"></script>
     <script src="js/hls.min.js"></script>
     <script src="js/tizen-api.js"></script>
     <script src="js/mock-apps.js"></script>
@@ -644,6 +626,7 @@
     <script src="js/network-diagnostic.js"></script>
     <script src="js/gamepad-manager.js"></script>
     <script src="js/retro-arcade.js"></script>
+    <script src="js/input-viewer.js"></script>
     <script src="js/config.js"></script>
     <script src="js/app.js"></script>
 </body>

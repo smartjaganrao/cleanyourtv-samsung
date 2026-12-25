@@ -236,10 +236,10 @@ def list_installed_apps(ip):
         print(f"Note: Direct application listing over HTTP returned: {e}")
         print("Using Tizen catalog fallback (common Samsung App IDs):")
         common = [
-            ("Netflix", "11101200001"),
+            ("Netflix", "3201907018807"),
             ("YouTube", "111299001912"),
-            ("Prime Video", "3201512006785"),
-            ("Disney+", "3201907018807"),
+            ("Prime Video", "3201910019365"),
+            ("Disney+", "3201901017640"),
             ("Apple TV", "3201807016597"),
             ("Plex", "3201512006963"),
             ("Spotify", "3201606009684")
@@ -266,7 +266,7 @@ def main():
     parser.add_argument("--pair", action="store_true", help="Pair with TV and save authorization token")
     parser.add_argument("--key", help="Send remote key (KEY_HOME, KEY_ENTER, KEY_VOLUP, etc.)")
     parser.add_argument("--apps", action="store_true", help="List installed apps")
-    parser.add_argument("--launch", help="Launch app by ID (e.g. 11101200001 for Netflix)")
+    parser.add_argument("--launch", help="Launch app by ID (e.g. 3201907018807 for Netflix)")
     args = parser.parse_args()
 
     if args.probe:

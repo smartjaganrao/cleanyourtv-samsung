@@ -17,7 +17,8 @@ document.addEventListener('DOMContentLoaded', function() {
         activeGlow: 'rgba(229, 9, 20, 0.4)',
         idleTimer: null,
         isScreensaverActive: false,
-        apps: []
+        apps: [],
+        dockApps: []
     };
 
     // DOM Elements
@@ -34,6 +35,38 @@ document.addEventListener('DOMContentLoaded', function() {
 
     const topActionBtns = Array.from(document.querySelectorAll('.glass-pill-btn'));
 
+    // Samsung reports its internal, factory and reset tools as visible apps. Keep them out of the grid.
+    // Store and sideloaded apps have IDs of the form <10-character package>.<name>.
+    const USER_APP_PATTERN = /^[A-Za-z0-9]{10}\./;
+    const ALLOWED_SYSTEM_APPS = ['com.samsung.tv.SmartThingsApp', 'com.samsung.tv.gaminghub'];
+
+    function isHiddenSystemApp(id) {
+        return !USER_APP_PATTERN.test(id) && ALLOWED_SYSTEM_APPS.indexOf(id) === -1;
+    }
+
+    // Set icons as properties: the SVG data URIs contain double quotes, which break inside an HTML attribute.
+    function setCardIcon(card, app) {
+        const img = card.querySelector('.app-icon');
+        const fallback = app.fallbackIcon || window.APP_ICONS.browser;
+        img.alt = app.name;
+        img.onerror = function() {
+            img.onerror = null;
+            img.src = fallback;
+        };
+        img.src = app.icon || fallback;
+        const caption = card.querySelector('.card-caption');
+        if (caption) caption.textContent = app.name;
+    }
+
+    // Pinned apps first (in configured order), then the rest of the catalog to fill larger docks
+    function getDockApps() {
+        const pinned = LauncherConfig.settings.dockAppIds
+            .map(id => state.apps.find(app => app.id === id))
+            .filter(Boolean);
+        const rest = state.apps.filter(app => pinned.indexOf(app) === -1);
+        return pinned.concat(rest).slice(0, LauncherConfig.settings.dockSize);
+    }
+
     // 1. Initialize Applications List
     function initApps() {
         TizenAPI.getInstalledApps(function(installedApps) {
@@ -42,11 +75,17 @@ document.addEventListener('DOMContentLoaded', function() {
             if (installedApps && installedApps.length > 0) {
                 // Merge real installed apps with catalog
                 installedApps.forEach(function(inst) {
+                    // Samsung reports a generic Tizen icon for the YouTube apps
+                    if (/^YouTube/.test(inst.name)) inst.iconPath = window.APP_ICONS.youtube;
                     const match = catalog.find(c => c.id === inst.id || c.aliasId === inst.id);
                     if (match) {
                         match.name = inst.name || match.name;
-                        if (inst.iconPath) match.icon = inst.iconPath;
-                    } else if (inst.show !== false) {
+                        match.installedId = inst.id;
+                        if (inst.iconPath) {
+                            match.fallbackIcon = match.icon;
+                            match.icon = inst.iconPath;
+                        }
+                    } else if (inst.show !== false && !isHiddenSystemApp(inst.id)) {
                         catalog.push({
                             id: inst.id,
                             name: inst.name || inst.id,
@@ -57,6 +96,10 @@ document.addEventListener('DOMContentLoaded', function() {
                         });
                     }
                 });
+
+                // Drop built-in shortcuts for streaming apps this TV does not have
+                catalog = catalog.filter(app => app.installedId || app.desc === 'Installed Application' ||
+                    app.id.indexOf('cleanyourtv.') === 0);
             }
 
             state.apps = catalog;
@@ -69,8 +112,8 @@ document.addEventListener('DOMContentLoaded', function() {
     // 2. Render Dock (Default 4-6 pinned apps)
     function renderDock() {
         dockContainerEl.innerHTML = '';
-        const dockApps = state.apps.slice(0, LauncherConfig.settings.dockSize);
-        dockApps.forEach(function(app, idx) {
+        state.dockApps = getDockApps();
+        state.dockApps.forEach(function(app, idx) {
             const card = document.createElement('div');
             card.className = 'app-card dock-card';
             card.setAttribute('data-app-id', app.id);
@@ -78,7 +121,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
             card.innerHTML = `
                 <div class="app-icon-wrap">
-                    <img class="app-icon" src="${app.icon}" alt="${app.name}">
+                    <img class="app-icon">
                 </div>
             `;
 
@@ -89,6 +132,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 launchFocusedApp();
             });
 
+            setCardIcon(card, app);
             dockContainerEl.appendChild(card);
         });
     }
@@ -104,9 +148,9 @@ document.addEventListener('DOMContentLoaded', function() {
 
             card.innerHTML = `
                 <div class="app-icon-wrap">
-                    <img class="app-icon" src="${app.icon}" alt="${app.name}">
+                    <img class="app-icon">
                 </div>
-                <div class="card-caption">${app.name}</div>
+                <div class="card-caption"></div>
             `;
 
             card.addEventListener('click', function() {
@@ -116,6 +160,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 launchFocusedApp();
             });
 
+            setCardIcon(card, app);
             appGridEl.appendChild(card);
         });
     }
@@ -129,7 +174,6 @@ document.addEventListener('DOMContentLoaded', function() {
         let focusedApp = null;
 
         if (state.currentZone === 'TOP') {
-            contentViewportEl.classList.remove('show-grid');
             if (topActionBtns[state.topIndex]) {
                 focusedEl = topActionBtns[state.topIndex];
                 focusedEl.classList.add('focused');
@@ -159,15 +203,13 @@ document.addEventListener('DOMContentLoaded', function() {
                 }
             }
         } else if (state.currentZone === 'DOCK') {
-            contentViewportEl.classList.remove('show-grid');
             const dockCards = dockContainerEl.querySelectorAll('.dock-card');
             if (dockCards[state.dockIndex]) {
                 focusedEl = dockCards[state.dockIndex];
                 focusedEl.classList.add('focused');
-                focusedApp = state.apps[state.dockIndex];
+                focusedApp = state.dockApps[state.dockIndex];
             }
         } else if (state.currentZone === 'GRID') {
-            contentViewportEl.classList.add('show-grid');
             const gridCards = appGridEl.querySelectorAll('.grid-card');
             if (gridCards[state.gridIndex]) {
                 focusedEl = gridCards[state.gridIndex];
@@ -200,6 +242,13 @@ document.addEventListener('DOMContentLoaded', function() {
             setAmbientGlow(focusedApp.color || 'rgba(100, 150, 255, 0.35)');
         }
 
+        // Scroll the grid row into view (or return to the dock) before measuring positions
+        if (state.currentZone === 'GRID' && focusedEl) {
+            contentViewportEl.scrollTop = focusedEl.offsetTop - 90;
+        } else if (state.currentZone === 'DOCK' || state.currentZone === 'TOP') {
+            contentViewportEl.scrollTop = 0;
+        }
+
         // Align floating focus highlight
         if (focusedEl && state.currentZone !== 'MODAL') {
             const rect = focusedEl.getBoundingClientRect();
@@ -225,7 +274,7 @@ document.addEventListener('DOMContentLoaded', function() {
     function launchFocusedApp() {
         let app = null;
         if (state.currentZone === 'DOCK') {
-            app = state.apps[state.dockIndex];
+            app = state.dockApps[state.dockIndex];
         } else if (state.currentZone === 'GRID') {
             app = state.apps[state.gridIndex];
         }
@@ -253,18 +302,16 @@ document.addEventListener('DOMContentLoaded', function() {
             }
             if (app.id === "cleanyourtv.adfreeyt" || app.aliasId === "tizentube") {
                 // Try launching native TizenTube package if installed
-                TizenAPI.launchApp("k78Z2j0mY1.TizenTube", null, function(success) {
-                    if (!success) {
-                        TizenAPI.launchApp("org.tizen.tizentube", null, function(s2) {
-                            if (!s2) {
-                                openModal('adfree-yt');
-                            }
-                        });
-                    }
+                TizenAPI.launchApp("k78Z2j0mY1.TizenTube", null, function() {
+                    TizenAPI.launchApp("org.tizen.tizentube", null, function() {
+                        openModal('adfree-yt');
+                    });
                 });
                 return;
             }
-            TizenAPI.launchApp(app.id);
+            TizenAPI.launchApp(app.id, null, function() {
+                if (app.installedId && app.installedId !== app.id) TizenAPI.launchApp(app.installedId);
+            });
         }
     }
 
@@ -298,6 +345,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
         if (type === 'inputs') {
             inputsModalEl.style.display = 'flex';
+            renderInputs();
         } else if (type === 'settings') {
             settingsModalEl.style.display = 'flex';
             updateSettingsUI();
@@ -320,6 +368,26 @@ document.addEventListener('DOMContentLoaded', function() {
         updateFocus();
     }
 
+    function renderInputs() {
+        const listEl = document.getElementById('inputs-list');
+        listEl.textContent = 'Reading inputs…';
+        InputViewer.list(function(inputs) {
+            listEl.textContent = inputs.length ? '' : 'This TV did not report any inputs.';
+            inputs.forEach(function(input) {
+                const card = document.createElement('button');
+                card.className = 'input-card modal-nav-item';
+                [['input-title', input.title], ['input-label', input.label]].forEach(function(part) {
+                    const span = document.createElement('span');
+                    span.className = part[0];
+                    span.textContent = part[1];
+                    card.appendChild(span);
+                });
+                listEl.appendChild(card);
+            });
+            updateFocus();
+        });
+    }
+
     function closeModal() {
         inputsModalEl.style.display = 'none';
         settingsModalEl.style.display = 'none';
@@ -339,17 +407,11 @@ document.addEventListener('DOMContentLoaded', function() {
 
     function handleModalSelect() {
         if (state.currentModal === 'inputs') {
-            const items = inputsModalEl.querySelectorAll('.modal-nav-item');
-            const target = items[state.modalIndex];
-            const inputId = target.getAttribute('data-input-id');
-            closeModal();
-            if (inputId === 'TV') {
-                if (window.IPTVPlayer) IPTVPlayer.open(0, 'ALL');
-                return;
-            }
-            // Switch HDMI input via Tizen system API or deep link
-            TizenAPI.launchApp('com.samsung.tv.input.' + inputId.toLowerCase(), null, function() {
-                console.log('Switched to input:', inputId);
+            const input = InputViewer.sources[state.modalIndex];
+            if (!input) return;
+            const labelEl = inputsModalEl.querySelectorAll('.input-label')[state.modalIndex];
+            InputViewer.open(input.source, closeModal, function() {
+                labelEl.textContent = 'Could not open this input';
             });
         } else if (state.currentModal === 'settings') {
             const items = settingsModalEl.querySelectorAll('.modal-nav-item');
@@ -374,13 +436,15 @@ document.addEventListener('DOMContentLoaded', function() {
             const cinemaType = target ? target.getAttribute('data-cinema') : null;
             closeModal();
             if (cinemaType === 'pluto') {
-                TizenAPI.launchApp('org.tizen.browser', 'https://pluto.tv/on-demand');
+                TizenAPI.openUrl('https://pluto.tv/on-demand');
             } else if (cinemaType === 'tubi') {
-                TizenAPI.launchApp('org.tizen.browser', 'https://tubitv.com');
+                TizenAPI.launchApp('3KA0pm7a7V.TubiTV', null, function() {
+                    TizenAPI.openUrl('https://tubitv.com');
+                });
             } else if (cinemaType === 'filmrise') {
-                TizenAPI.launchApp('org.tizen.browser', 'https://filmrise-free-movies-tv.en.aptoide.com');
+                TizenAPI.openUrl('https://www.filmrise.com');
             } else if (cinemaType === 'samsung') {
-                TizenAPI.launchApp('com.samsung.tv.tvplus');
+                TizenAPI.launchApp('HEPsqFNie0.tvplusstandalone');
             }
         } else if (state.currentModal === 'adfree-yt') {
             const ytModal = document.getElementById('adfree-yt-modal');
@@ -390,7 +454,7 @@ document.addEventListener('DOMContentLoaded', function() {
             closeModal();
             if (ytAction === 'web') {
                 // Open browser to ad-free Piped/Invidious streaming UI
-                TizenAPI.launchApp('org.tizen.browser', 'https://piped.video');
+                TizenAPI.openUrl('https://piped.video');
             } else if (ytAction === 'stock') {
                 // Launch standard YouTube
                 TizenAPI.launchApp('111299001912');
@@ -430,9 +494,21 @@ document.addEventListener('DOMContentLoaded', function() {
         document.getElementById('setting-screensaver-btn').textContent = LauncherConfig.settings.screensaverMinutes === 0 ? 'Off' : LauncherConfig.settings.screensaverMinutes + ' Min';
     }
 
+    // Free Cinema is a two-column menu
+    function moveCinemaFocus(step) {
+        const count = document.querySelectorAll('#cinema-modal .modal-nav-item').length;
+        const next = state.modalIndex + step;
+        if (next >= 0 && next < count) state.modalIndex = next;
+    }
+
     // 7. Navigation Controller (Spatial D-pad)
     function onKeyDown(e) {
         resetIdleTimer();
+
+        if (InputViewer.isOpen) {
+            InputViewer.handleKeyDown(e);
+            return;
+        }
 
         if (window.IPTVPlayer && IPTVPlayer.isOpen) {
             if (IPTVPlayer.handleKeyDown(e)) {
@@ -472,7 +548,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
         const key = e.keyCode;
         const GRID_COLUMNS = 6;
-        const dockCount = LauncherConfig.settings.dockSize;
+        const dockCount = state.dockApps.length;
         const gridCount = state.apps.length;
 
         // Remote Key codes:
@@ -486,6 +562,8 @@ document.addEventListener('DOMContentLoaded', function() {
                     state.dockIndex = Math.max(0, state.dockIndex - 1);
                 } else if (state.currentZone === 'GRID') {
                     state.gridIndex = Math.max(0, state.gridIndex - 1);
+                } else if (state.currentModal === 'cinema') {
+                    moveCinemaFocus(-1);
                 }
                 updateFocus();
                 e.preventDefault();
@@ -498,6 +576,8 @@ document.addEventListener('DOMContentLoaded', function() {
                     state.dockIndex = Math.min(dockCount - 1, state.dockIndex + 1);
                 } else if (state.currentZone === 'GRID') {
                     state.gridIndex = Math.min(gridCount - 1, state.gridIndex + 1);
+                } else if (state.currentModal === 'cinema') {
+                    moveCinemaFocus(1);
                 }
                 updateFocus();
                 e.preventDefault();
@@ -514,6 +594,8 @@ document.addEventListener('DOMContentLoaded', function() {
                 } else if (state.currentZone === 'DOCK') {
                     state.currentZone = 'TOP';
                     state.topIndex = 0;
+                } else if (state.currentModal === 'cinema') {
+                    moveCinemaFocus(-2);
                 } else if (state.currentZone === 'MODAL') {
                     let activeModalEl = null;
                     if (state.currentModal === 'inputs') activeModalEl = inputsModalEl;
@@ -541,6 +623,8 @@ document.addEventListener('DOMContentLoaded', function() {
                     if (state.gridIndex + GRID_COLUMNS < gridCount) {
                         state.gridIndex += GRID_COLUMNS;
                     }
+                } else if (state.currentModal === 'cinema') {
+                    moveCinemaFocus(2);
                 } else if (state.currentZone === 'MODAL') {
                     let activeModalEl = null;
                     if (state.currentModal === 'inputs') activeModalEl = inputsModalEl;
@@ -614,6 +698,7 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     function startScreensaver() {
+        if (InputViewer.isOpen) return;
         state.isScreensaverActive = true;
         screensaverEl.style.display = 'flex';
         driftScreensaver();
